@@ -17,8 +17,8 @@ Byte City Bank's real-time transaction decisioning service (`GET /health`, `POST
 
 | Variable | Required | Description |
 |---|---|---|
-| `LLM_API_KEY` | Recommended | API key for Gemini (`AIza...`), OpenAI, or Anthropic (or any OpenAI-compatible provider). If omitted, the deterministic fallback parser handles desk-convention rules. |
-| `LLM_MODEL` | Optional | Model name (defaults to `gemini-2.5-flash` for `AIza...` keys, else `gpt-4o-mini`; supports `gemini-*`, `claude-*`, `gpt-*`). |
+| `LLM_API_KEY` | Recommended | API key for Gemini (`AIza...` / `AQ...`), OpenAI, or Anthropic (or any OpenAI-compatible provider). If omitted, the deterministic fallback parser handles desk-convention rules. |
+| `LLM_MODEL` | Optional | Model name (defaults to `gemini-3.5-flash-lite` for Gemini keys, else `gpt-4o-mini`; supports `gemini-*`, `claude-*`, `gpt-*`). |
 | `LLM_BASE_URL` | Optional | Custom OpenAI-compatible base URL (e.g. Groq, Together, OpenRouter). |
 | `PORT` | Optional | HTTP port (default `8080`). |
 

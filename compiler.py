@@ -315,7 +315,7 @@ class RuleCompiler:
 
     def _get_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
-            self._client = httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=3.0))
+            self._client = httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=3.0))
         return self._client
 
     async def aclose(self) -> None:
@@ -326,8 +326,9 @@ class RuleCompiler:
         api_key = os.environ.get("LLM_API_KEY", "").strip()
         base_url = os.environ.get("LLM_BASE_URL", "").strip()
         model = os.environ.get("LLM_MODEL", "").strip()
+        is_gemini_key = api_key.startswith("AIza") or api_key.startswith("AQ.")
         if not model:
-            model = "gemini-2.5-flash" if api_key.startswith("AIza") else "gpt-4o-mini"
+            model = "gemini-3.5-flash-lite" if is_gemini_key else "gpt-4o-mini"
         return api_key, model, base_url
 
     async def _call_llm(self, rule_text: str, timeout_s: float) -> dict[str, Any]:
@@ -343,7 +344,8 @@ class RuleCompiler:
         )
 
         # Gemini native REST API
-        if not base_url and (model.startswith("gemini") or api_key.startswith("AIza")):
+        is_gemini_key = api_key.startswith("AIza") or api_key.startswith("AQ.")
+        if not base_url and (model.startswith("gemini") or is_gemini_key):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
             payload = {
                 "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
@@ -408,12 +410,12 @@ class RuleCompiler:
         last_exc: Exception | None = None
 
         if api_key:
-            # Up to 2 attempts (initial + 1 retry if time remains), per-call cap 4.0s
+            # Up to 2 attempts (initial + 1 retry if time remains), per-call cap 4.5s
             for attempt in range(2):
                 remaining = compile_deadline - time.monotonic()
                 if remaining <= 0.25:
                     break
-                call_timeout = min(4.0, remaining - 0.05) if attempt == 0 else min(2.5, remaining - 0.05)
+                call_timeout = min(4.5, remaining - 0.05) if attempt == 0 else min(2.5, remaining - 0.05)
                 if call_timeout <= 0.2:
                     break
                 try:
@@ -435,10 +437,10 @@ class RuleCompiler:
             except Exception as exc:
                 last_exc = exc
 
-        raise CompilationError(f"Failed to compile rule: {last_exc}")
+        raise CompilationError(f"Failed to compile rule: {last_exc!r}")
 
     async def compile_ruleset(self, ruleset: dict[str, Any], request_deadline: float) -> dict[str, Any]:
-        compile_deadline = min(request_deadline - 0.3, time.monotonic() + 6.0)
+        compile_deadline = min(request_deadline - 0.2, time.monotonic() + 6.2)
         rules_in = ruleset.get("rules", [])
         if not rules_in:
             return {
